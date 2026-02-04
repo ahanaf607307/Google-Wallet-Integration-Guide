@@ -216,3 +216,52 @@ export const googleWalletService = new GoogleWalletService();
 1.  **Public Images**: Google cannot see `localhost`. Images must be hosted on a public domain with `https`.
 2.  **Deduplication**: Use a consistent ID format for Objects (`IssuerID.UserID_CardID`) to ensure points sync to the correct pass.
 3.  **Publishing Access**: In the Google Console, you must click **"Request Publishing Access"** to move from Draft (test mode) to Live (everyone).
+
+
+
+
+
+
+এই প্রজেক্টে Google Wallet ইন্টিগ্রেশনের প্রক্রিয়াটি নিচে বাংলায় সহজভাবে বোঝানো হলো:
+
+১. গুগল কনসোল সেটআপ (প্রস্তুতি)
+ইন্টিগ্রেশন শুরু করার আগে কিছু প্রাথমিক কাজ গুগল কনসোলে করতে হয়েছে:
+
+Google Wallet API সক্রিয় করা: Google Cloud Console থেকে 'Google Wallet API' এনাবেল করা হয়েছে।
+সার্ভিস অ্যাকাউন্ট তৈরি: একটি Service Account তৈরি করে সেটির JSON Key (যেমন: 
+service-account.json
+) ডাউনলোড করা হয়েছে। এই ফাইলটি ব্যাকএন্ডে গুগলের সাথে কথা বলার জন্য ব্যবহৃত হয়।
+Issuer ID সংগ্রহ: Google Pay & Wallet Console থেকে একটি 'Issuer ID' পাওয়া গেছে, যা প্রতিটি কার্ড বা লয়্যালটি প্রোগ্রামের অনন্য পরিচয় হিসেবে কাজ করে।
+২. ব্যাকএন্ডে Google Wallet সার্ভিস তৈরি
+ইন্টিগ্রেশনের মূল লজিক রয়েছে 
+src/app/utils/googleWallet.service.js
+ ফাইলে। এটি মূলত ৪টি প্রধান কাজ করে:
+
+Authentication (অথেনটিকেশন): সার্ভিস অ্যাকাউন্ট কি (key) ব্যবহার করে গুগলের সার্ভারের সাথে একটি সুরক্ষিত যোগাযোগ স্থাপন করে।
+Create/Update Class (কার্ডের ডিজাইন তৈরি): লয়্যালটি কার্ডটি দেখতে কেমন হবে (লোগো, ব্যাকগ্রাউন্ড কালার, কোম্পানির নাম) সেটি গুগলের সার্ভারে একটি 'Class' হিসেবে সেভ করা হয়।
+Save Link জেনারেশন (JWT): ব্যবহারকারী যখন 'Add to Google Wallet' বাটনে ক্লিক করে, ব্যাকএন্ড একটি স্পেশাল লিঙ্ক তৈরি করে। এই লিঙ্কে কার্ডের সব তথ্য একটি এনক্রিপ্টেড টোকেন (JWT) হিসেবে থাকে।
+Points Update (পয়েন্ট আপডেট): যখনই ডাটাবেজে গ্রাহকের পয়েন্ট পরিবর্তন হয়, ব্যাকএন্ড স্বয়ংক্রিয়ভাবে Google Wallet API কল করে গ্রাহকের ফোনের কার্ডেও পয়েন্ট আপডেট করে দেয়।
+৩. কাজের ধাপগুলো (Workflow)
+ধাপ ১: গ্রাহকের জন্য লিঙ্ক তৈরি
+যখন কোনো গ্রাহক তার ফোনে কার্ডটি সেভ করতে চায়:
+
+ব্যাকএন্ড ওই কার্ডের লয়্যালটি ক্লাসটি গুগলের কাছে আপডেট আছে কিনা চেক করে (
+createOrUpdateClass
+)।
+গ্রাহকের বর্তমান পয়েন্ট এবং আইডি দিয়ে 
+createSaveLink
+ ফাংশন একটি লিঙ্ক তৈরি করে।
+এই লিঙ্কে ক্লিক করলে ব্যবহারকারীর ফোনে Google Wallet ওপেন হয় এবং গ্রাহক 'Add' বাটনে ক্লিক করে কার্ডটি সেভ করে।
+ধাপ ২: পয়েন্টের সঠিক হিসাব রাখা (Syncing)
+src/app/modules/businessOwner/rewardHistory/rewardHistory.service.js
+ ফাইলে দেখা যায় যে:
+
+যখনই কোনো দোকানদার বা স্টাফ গ্রাহককে পয়েন্ট দেয় (
+increaseRewardPoints
+), তখন ডাটাবেজে পয়েন্ট যোগ করার পাশাপাশি Google Wallet-এও ডাটা পাঠানো হয়।
+googleWalletService.updatePoints ফাংশনটি কল করার মাধ্যমে গ্রাহকের ফিজিক্যাল ফোনের ডিজিটাল কার্ডেও পয়েন্ট রিয়েল-টাইমে আপডেট হয়ে যায়।
+৪. কি কি তথ্য ব্যবহৃত হচ্ছে?
+Issuer ID: আপনার লয়্যালটি প্রোগ্রামের আইডি।
+Class ID: কার্ডের ডিজাইনের আইডি।
+Object ID: প্রতিটি আলাদা গ্রাহকের কার্ডের ইউনিক আইডি (সাধারণত IssuerID.CustomerID_CardID ফর্মেটে থাকে)।
+QR Code: গ্রাহকের আইডি-কে কিউআর কোড হিসেবে কার্ডে দেখানো হয় যাতে স্টাফরা এটি স্ক্যান করতে পারে।
