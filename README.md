@@ -1,6 +1,26 @@
 # Google Wallet Loyalty Integration Guide
 
-This document provides everything you need to implement Google Wallet loyalty cards in any Node.js project.
+*** Production and Test Mode *** 
+1. **For Instant Testing (Add specific emails)**
+   If you want to test with a few specific Gmail accounts right now:
+   - Go to the Google Pay & Wallet Console.
+   - Select your project.
+   - On the left menu, click "Google Wallet API".
+   - Find the "Test Accounts" section.
+   - Add the other Gmail addresses you are using for testing.
+   - Now those specific users can add the card immediately.
+
+2. **For Go-Live (Allow EVERYONE)**
+   To make it work for all customers automatically, you must request "Production Access":
+   - In the same console, go to the "Google Wallet API" dashboard.
+   - Look for the "Publishing Status" section.
+   - Click "Request Publishing Access."
+   - **Important**: Google will ask you to:
+     - Complete your Business Profile.
+     - Upload your logo and branding.
+     - Wait for their team to review your project (usually takes 24–72 hours).
+
+---
 
 ## 1. System Architecture & Flow
 
@@ -81,7 +101,7 @@ graph TD
 
 ---
 
-## 2. Prerequisites & Console Setup
+## 3. Prerequisites & Console Setup
 
 ### A. Create a Google Cloud Project
 1.  Go to the [Google Cloud Console](https://console.cloud.google.com/).
@@ -99,7 +119,7 @@ graph TD
 
 ---
 
-## 3. Backend Implementation (Node.js)
+## 4. Backend Implementation (Node.js)
 
 ### Dependencies
 ```bash
@@ -192,7 +212,7 @@ export const googleWalletService = new GoogleWalletService();
 
 ---
 
-## 4. Important Rules
+## 5. Important Rules
 1.  **Public Images**: Google cannot see `localhost`. Images must be hosted on a public domain with `https`.
 2.  **Deduplication**: Use a consistent ID format for Objects (`IssuerID.UserID_CardID`) to ensure points sync to the correct pass.
 3.  **Publishing Access**: In the Google Console, you must click **"Request Publishing Access"** to move from Draft (test mode) to Live (everyone).
